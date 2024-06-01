@@ -1,0 +1,13 @@
+bin/
+obj/
+*.user
+*.dll
+*.pdb
+*.zip
+*.crp
+.DS_Store
+.vs/
+.idea/
+.env
+.env.*
+dist/

@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net35</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>RushHour</AssemblyName>
+    <RootNamespace>RealTime</RootNamespace>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <CitiesSkylinesBinaries Condition="'$(CitiesSkylinesBinaries)' == ''">$(CITIES_MANAGED)</CitiesSkylinesBinaries>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="src/**/*.cs" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net35" Version="1.0.3" PrivateAssets="all" />
+    <PackageReference Include="SkyTools.Patching" Version="2.1.0" />
+    <Reference Include="Assembly-CSharp">
+      <HintPath>$(CitiesSkylinesBinaries)/Assembly-CSharp.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="ColossalManaged">
+      <HintPath>$(CitiesSkylinesBinaries)/ColossalManaged.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="ICities">
+      <HintPath>$(CitiesSkylinesBinaries)/ICities.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine">
+      <HintPath>$(CitiesSkylinesBinaries)/UnityEngine.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <None Update="src/Localization/Translations/*.xml" TargetPath="Localization/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="src/Events/Templates/*.xml" TargetPath="Events/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="LICENSE.*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Target Name="CheckGame" BeforeTargets="ResolveReferences">
+    <Error Condition="!Exists('$(CitiesSkylinesBinaries)/Assembly-CSharp.dll')" Text="Set CITIES_MANAGED to the Cities Skylines 1 Managed directory." />
+  </Target>
+</Project>
