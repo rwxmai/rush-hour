@@ -1,0 +1,134 @@
+using System;
+using System.Reflection;
+using SkyTools.Patching;
+using UnityEngine;
+using F = NetLane.Flags;
+using Pos = PathUnit.Position;
+
+namespace RealTime.Traffic {
+    sealed class Cars : PatchBase {
+        public static readonly IPatch patch = new Cars();
+        static long[] seen = new long[65536];
+        static PathUnit[] paths => ColossalFramework.Singleton<PathManager>.instance.m_pathUnits.m_buffer;
+        static NetSegment[] seg => NetManager.instance.m_segments.m_buffer;
+
+        protected override MethodInfo GetMethod() => typeof(CarAI).GetMethod("SimulationStep",
+            BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance, null,
+            new[] { typeof(ushort), typeof(Vehicle).MakeByRefType(), typeof(Vector3) }, null);
+
+        public static void reset() { Array.Clear(seen, 0, seen.Length); }
+
+        static bool next(ref uint u, ref int i, out Pos p) {
+            p = default;
+            if (++i >= paths[u].m_positionCount) {
+                u = paths[u].m_nextPathUnit;
+                i = 0;
+            }
+            return u != 0 && paths[u].GetPosition(i, out p) && p.m_segment != 0;
+        }
+
+        // count a car once on entry, even if it sits at the light for a few hundred frames
+        static void Prefix(ushort vehicleID, ref Vehicle data) {
+            if (!Lanes.enabled || data.m_leadingVehicle != 0) return;
+            uint u = data.m_path;
+            if (u == 0 || (data.m_flags & (Vehicle.Flags.WaitingPath | Vehicle.Flags.Spawned |
+                Vehicle.Flags.Emergency2)) != Vehicle.Flags.Spawned || data.m_pathPositionIndex == 255) {
+                seen[vehicleID] = 0;
+                return;
+            }
+            int i = data.m_pathPositionIndex >> 1;
+            long id = ((long)u << 8) | (uint)i;
+            if (seen[vehicleID] == id || (paths[u].m_pathFindFlags & PathUnit.FLAG_READY) == 0) return;
+            if (!paths[u].GetPosition(i, out Pos a)) return;
+            seen[vehicleID] = id;
+            if (!next(ref u, ref i, out Pos b)) return;
+            Lanes.observe(a.m_segment, b.m_segment);
+            if ((data.m_pathPositionIndex & 1) != 0 || paths[data.m_path].m_referenceCount != 1 ||
+                paths[u].m_referenceCount != 1 || !(data.Info.m_vehicleAI is PassengerCarAI)) return;
+
+            uint v = u;
+            int j = i;
+            if (!next(ref v, ref j, out Pos c) || paths[v].m_referenceCount != 1) return;
+            ushort n = Lanes.shared(a.m_segment, b.m_segment);
+            if (n == 0 || NetManager.instance.m_nodes.m_buffer[n].CountSegments() != 2 ||
+                Lanes.direction(a.m_segment, b.m_segment, n) != 0) return;
+
+            if (!ordinary(a) || !ordinary(b) || !ordinary(c)) return;
+            var p = Lanes.find(b.m_segment, c.m_segment);
+            if (p == null) {
+                balance(u, i, b);
+                return;
+            }
+            if (n == p.node || (b.m_lane != p.edge.index && b.m_lane != p.inner.index)) return;
+            if (c.m_segment != p.to) {
+                if (b.m_lane == p.edge.index && Lanes.direction(p.from, c.m_segment, p.node) == 0 &&
+                    room(p.inner)) {
+                    b.m_lane = p.inner.index;
+                    paths[u].SetPosition(i, b);
+                }
+                return;
+            }
+
+            // pick the entry and exit together so the two turning streams don't cross
+            uint w = v;
+            int k = j;
+            if (!next(ref w, ref k, out Pos d)) return;
+            ushort end = Lanes.shared(c.m_segment, d.m_segment);
+            if (end == 0 || end == p.node) return;
+            int turn = Lanes.direction(c.m_segment, d.m_segment, end);
+            if (turn == 2) return;
+            F need = turn == 0 ? F.Forward : turn < 0 ? F.Left : F.Right;
+            float x = cost(p.edge, p.outside, need), y = cost(p.inner, p.inside, need);
+            if (float.IsInfinity(x) && float.IsInfinity(y)) return;
+            bool edge = Math.Abs(x - y) < 6 ? (p.tie = !p.tie) : x < y;
+            b.m_lane = edge ? p.edge.index : p.inner.index;
+            c.m_lane = edge ? p.outside.index : p.inside.index;
+            paths[u].SetPosition(i, b);
+            paths[v].SetPosition(j, c);
+        }
+
+        static bool ordinary(Pos p) {
+            ref var s = ref seg[p.m_segment];
+            if ((s.m_flags & (NetSegment.Flags.Created | NetSegment.Flags.Deleted | NetSegment.Flags.Collapsed))
+                != NetSegment.Flags.Created || !(s.Info.m_netAI is RoadBaseAI ai) || ai.m_highwayRules ||
+                p.m_lane >= s.Info.m_lanes.Length) return false;
+            var l = s.Info.m_lanes[p.m_lane];
+            return l.m_laneType == NetInfo.LaneType.Vehicle && l.m_vehicleType == VehicleInfo.VehicleType.Car;
+        }
+
+        static bool room(Lane lane) => lane.data.GetReservedSpace() + 8 <= lane.data.m_length;
+
+        static float cost(Lane a, Lane b, F need) {
+            F f = b.arrows;
+            if (f == 0) f = F.Forward;
+            if ((f & need) == 0 || !room(a) || !room(b)) return float.PositiveInfinity;
+            return a.data.GetReservedSpace() + b.data.GetReservedSpace();
+        }
+
+        // only leave a queue if the adjacent lane still reaches the same turns
+        static void balance(uint u, int i, Pos b) {
+            ref var s = ref seg[b.m_segment];
+            var info = s.Info.m_lanes;
+            var cur = info[b.m_lane];
+            var lane = new Lane { id = PathManager.GetLaneID(b) };
+            if (lane.id == 0 || lane.data.GetReservedSpace() < 20) return;
+            uint id = s.m_lanes;
+            float best = lane.data.GetReservedSpace() - 12;
+            byte pick = b.m_lane;
+            for (int j = 0; j < info.Length && id != 0; j++) {
+                var l = info[j];
+                var other = new Lane { id = id };
+                id = other.data.m_nextLane;
+                if (l.m_laneType != cur.m_laneType || l.m_vehicleType != cur.m_vehicleType ||
+                    l.m_finalDirection != cur.m_finalDirection || l.m_similarLaneCount != cur.m_similarLaneCount ||
+                    Math.Abs(l.m_similarLaneIndex - cur.m_similarLaneIndex) != 1 ||
+                    other.arrows != lane.arrows || !room(other)) continue;
+                float q = other.data.GetReservedSpace();
+                if (q < best) { best = q; pick = (byte)j; }
+            }
+            if (pick == b.m_lane) return;
+            b.m_lane = pick;
+            paths[u].SetPosition(i, b);
+        }
+    }
+}
