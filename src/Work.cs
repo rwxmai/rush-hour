@@ -74,8 +74,10 @@ namespace RealTime.CustomAI {
                 or T.IndustrialOre or T.PlayerIndustryOre or T.PlayerIndustryOil) return true;
             if (cfg.IsWeekendEnabled && clock.Now.IsWeekend() && !weekends(s, t)) return false;
             int n = shifts(s, t);
+            if (n == 3) return true;
             float start = early(s, t) ? Math.Min(cfg.WakeUpHour, EarliestWakeUp) : cfg.WorkBegin;
-            return n == 3 || clock.CurrentHour >= start && clock.CurrentHour < (n == 1 ? cfg.WorkEnd : 24);
+            float h = clock.CurrentHour;
+            return h >= start && h < (n == 1 ? cfg.WorkEnd : 24);
         }
 
         WorkShift pick(int n) {
