@@ -112,9 +112,9 @@ namespace RealTime.CustomAI {
 
         // leave one simulation cycle early since the game only checks each citizen once per cycle
         public bool ScheduleGoToWork(ref CitizenSchedule c, ushort from, float cycle) {
-            var now = clock.Now;
             if (c.CurrentState == ResidentState.AtSchoolOrWork) return false;
-            if (cfg.IsWeekendEnabled && now.IsWeekend() && !c.WorksOnWeekends) return false;
+            var now = clock.Now;
+            if (cfg.IsWeekendEnabled && !c.WorksOnWeekends && now.IsWeekend()) return false;
             float trip = c.CurrentState == ResidentState.AtHome ? c.TravelTimeToWork : 0;
             if (trip <= 0) trip = travel.GetEstimatedTravelTime(from, c.WorkBuilding);
             var end = now.FutureHour(c.WorkShiftEndHour);
