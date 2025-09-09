@@ -131,9 +131,9 @@ namespace RealTime.CustomAI {
         }
 
         public bool ScheduleLunch(ref CitizenSchedule c, Age age) {
-            if (!cfg.IsLunchtimeEnabled || clock.Now >= lunch || c.WorkStatus != WorkStatus.Working ||
+            if (!cfg.IsLunchtimeEnabled || c.WorkStatus != WorkStatus.Working ||
                 c.WorkShift != WorkShift.First || age is Age.Child or Age.Teen or Age.Senior ||
-                !rng.ShouldOccur(cfg.LunchQuota)) return false;
+                clock.Now >= lunch || !rng.ShouldOccur(cfg.LunchQuota)) return false;
             c.Schedule(ResidentState.Shopping, lunch);
             return true;
         }
