@@ -11,7 +11,7 @@ namespace RealTime.CustomAI {
         readonly ITimeInfo clock;
         readonly uint[] relax = new uint[Enum.GetValues(typeof(Age)).Length];
         readonly uint[] shop = new uint[Enum.GetValues(typeof(Age)).Length];
-        int minute = -1;
+        long minute = -1;
         float cycle;
         bool second, night;
         uint vacation;
@@ -26,7 +26,7 @@ namespace RealTime.CustomAI {
         // all citizens share the same chance tables for the current minute
         public void RefreshChances() {
             var now = clock.Now;
-            int m = (now.DayOfYear * 24 + now.Hour) * 60 + now.Minute;
+            long m = now.Ticks / TimeSpan.TicksPerMinute;
             if (m == minute) return;
             minute = m;
             float h = clock.CurrentHour, sleep = 24f + (cfg.WakeUpHour - cfg.GoToSleepHour);
