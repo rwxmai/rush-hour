@@ -9,8 +9,9 @@ namespace RealTime.CustomAI {
     sealed class SpareTimeBehavior {
         readonly RealTimeConfig cfg;
         readonly ITimeInfo clock;
-        readonly uint[] relax = new uint[Enum.GetValues(typeof(Age)).Length];
-        readonly uint[] shop = new uint[Enum.GetValues(typeof(Age)).Length];
+        static readonly int ages = Enum.GetValues(typeof(Age)).Length;
+        readonly uint[] relax = new uint[ages];
+        readonly uint[] shop = new uint[ages];
         long minute = -1;
         float cycle;
         bool second, night;
