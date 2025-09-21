@@ -56,8 +56,9 @@ namespace RealTime.CustomAI {
         void outings(float h, bool weekend) {
             float end = cfg.GoToSleepHour - cycle;
             bool day = h >= cfg.WakeUpHour && h < end;
-            float t = FastMath.Clamp(h - cfg.WakeUpHour, 0, 4f);
-            if (!day) {
+            float t;
+            if (day) t = FastMath.Clamp(h - cfg.WakeUpHour, 0, 4f);
+            else {
                 float len = 24 - (end - cfg.WakeUpHour), elapsed = h - end;
                 if (elapsed < 0) elapsed += 24;
                 t = 3f / len * (len - elapsed);
