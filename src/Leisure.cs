@@ -81,7 +81,7 @@ namespace RealTime.CustomAI {
             if (day) p = 100;
             else if (h >= end) p += (100 - NightShoppingChance) * (24 - h) / (24 - end);
             else if (h >= a) p += (100 - NightShoppingChance) * (h - a) / (b - a);
-            shop[(int)Age.Adult] = shop[(int)Age.Young] = (uint)Math.Round(p);
+            shop[(int)Age.Adult] = shop[(int)Age.Young] = day ? 100u : (uint)Math.Round(p);
             shop[(int)Age.Child] = shop[(int)Age.Teen] = day ? 100u : 0u;
             shop[(int)Age.Senior] = day ? 100u : (uint)Math.Round(p * .1f);
         }
