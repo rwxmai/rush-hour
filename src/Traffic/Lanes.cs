@@ -118,9 +118,11 @@ namespace RealTime.Traffic {
 
         public static ushort shared(ushort a, ushort b) {
             if (a == 0 || b == 0 || a == b) return 0;
-            ushort x = seg[a].m_startNode, y = seg[a].m_endNode;
-            bool u = x == seg[b].m_startNode || x == seg[b].m_endNode;
-            bool v = y == seg[b].m_startNode || y == seg[b].m_endNode;
+            var roads = seg;
+            ushort x = roads[a].m_startNode, y = roads[a].m_endNode;
+            ushort s = roads[b].m_startNode, t = roads[b].m_endNode;
+            bool u = x == s || x == t;
+            bool v = y == s || y == t;
             return u == v ? (ushort)0 : u ? x : y;
         }
 
