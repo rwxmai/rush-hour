@@ -147,6 +147,7 @@ namespace RealTime.Traffic {
         }
 
         public static Plan find(ushort a, ushort b) {
+            if (active.Count == 0) return null;
             ushort n = shared(a, b);
             if (n == 0) return null;
             var p = plans[key(a, n)];
