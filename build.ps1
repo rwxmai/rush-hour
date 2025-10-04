@@ -1,4 +1,7 @@
-param([string]$Managed = $env:CITIES_MANAGED)
+param(
+    [string]$Managed = $env:CITIES_MANAGED,
+    [ValidatePattern('^\d+\.\d+\.\d+$')][string]$Draft
+)
 $ErrorActionPreference = 'Stop'
 & "$PSScriptRoot/tests/Run.ps1"
 if (!$Managed) { throw 'Pass -Managed with the path to the Cities Skylines 1 Managed folder.' }
@@ -7,17 +10,41 @@ foreach ($name in 'Assembly-CSharp','ColossalManaged','ICities','UnityEngine') {
     if (!(Test-Path -LiteralPath "$Managed/$name.dll" -PathType Leaf)) { throw "Missing $name.dll in $Managed" }
 }
 
-# use a fresh directory so stale dlls can't end up in the zip
-$out = Join-Path $PSScriptRoot "dist/$([guid]::NewGuid())/RushHour"
-dotnet build "$PSScriptRoot/RushHour.csproj" -c Release "-p:CitiesSkylinesBinaries=$Managed" -o $out
+if ($Draft) {
+    $dirty = git -C $PSScriptRoot status --porcelain
+    if ($LASTEXITCODE -or $dirty) { throw 'Commit your changes before drafting a release.' }
+    $sha = git -C $PSScriptRoot rev-parse HEAD
+    if ($LASTEXITCODE) { throw 'Cannot identify the release commit.' }
+    $remote = gh api repos/rwxmai/rush-hour/commits/main --jq .sha
+    if ($LASTEXITCODE -or $remote -ne $sha) { throw 'Build the current GitHub main commit to draft a release.' }
+}
+
+# build in a fresh folder so old dlls can't sneak into the zip
+$dir = Join-Path $PSScriptRoot "dist/$([guid]::NewGuid())"
+$out = "$dir/build"
+$mod = "$dir/RushHour"
+$opts = @("-p:CitiesSkylinesBinaries=$Managed")
+if ($Draft) { $opts += "-p:Version=$Draft" }
+dotnet build "$PSScriptRoot/RushHour.csproj" -c Release -o $out @opts
 if ($LASTEXITCODE) { throw "Build failed with exit code $LASTEXITCODE" }
-foreach ($item in 'RushHour.dll','Localization/en.xml','Events','LICENSE.RealTime','LICENSE.TMPE') {
-    if (!(Test-Path -LiteralPath "$out/$item")) { throw "Build output lacks $item" }
+
+# only ship our code, its dependencies and the files the game reads
+New-Item $mod -ItemType Directory | Out-Null
+foreach ($file in 'RushHour.dll','SkyTools.Common.dll','SkyTools.Patching.dll','0Harmony.dll','LICENSE.RealTime','LICENSE.TMPE') {
+    Copy-Item -LiteralPath "$out/$file" -Destination $mod
 }
-$blocked = Get-ChildItem $out -Recurse -Filter '*.dll' | Where-Object {
-    $_.BaseName -match '^(Assembly-CSharp|ColossalManaged|ICities|UnityEngine)'
+foreach ($folder in 'Localization','Events') {
+    New-Item "$mod/$folder" -ItemType Directory | Out-Null
+    $files = Get-ChildItem "$out/$folder" -File -Filter '*.xml'
+    if (!$files) { throw "Missing $folder XML" }
+    $files | Copy-Item -Destination "$mod/$folder"
 }
-if ($blocked) { throw 'Game assemblies found in build output. Packaging stopped.' }
+if (!(Test-Path "$mod/Localization/en.xml")) { throw 'Missing English translations' }
+
 $zip = Join-Path $PSScriptRoot 'dist/RushHour.zip'
-Compress-Archive -LiteralPath $out -DestinationPath $zip -Force
+Compress-Archive -LiteralPath $mod -DestinationPath $zip -Force
 Write-Output "Built $zip"
+if ($Draft) {
+    gh release create "v$Draft" $zip --repo rwxmai/rush-hour --target $sha --draft --title "Rush Hour v$Draft" --generate-notes
+    if ($LASTEXITCODE) { throw 'Could not create the draft. The local ZIP is still available.' }
+}

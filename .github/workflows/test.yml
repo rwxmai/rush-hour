@@ -13,3 +13,6 @@ jobs:
       - name: Check source, assets and simulation
         shell: pwsh
         run: ./tests/Run.ps1
+      - name: Test packaging with a fake build
+        shell: pwsh
+        run: ./tests/Package.ps1
