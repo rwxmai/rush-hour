@@ -185,7 +185,9 @@ namespace RealTime.Traffic {
             if (n == 0 || !road(s)) return null;
             ref var node = ref nodes[n];
             if ((node.m_flags & (NetNode.Flags.Junction | NetNode.Flags.Deleted | NetNode.Flags.LevelCrossing))
-                != NetNode.Flags.Junction || node.CountSegments() < 3 || node.CountSegments() > 4) return null;
+                != NetNode.Flags.Junction) return null;
+            int degree = node.CountSegments();
+            if (degree < 3 || degree > 4) return null;
             ushort t = 0;
             for (int i = 0; i < 8; i++) {
                 ushort v = node.GetSegment(i);
