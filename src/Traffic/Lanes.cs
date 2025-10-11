@@ -16,6 +16,7 @@ namespace RealTime.Traffic {
 
         // wait for the same answer twice so a single green light can't flip the lanes
         public int finish(int old) {
+            if (total == 0 && old == 0 && streak == 0) return 0;
             int d = 0;
             if (total >= 12) {
                 if (5 * left >= 3 * total) d = -1;
