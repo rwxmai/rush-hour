@@ -140,11 +140,12 @@ namespace RealTime.Traffic {
             return x.x * y.x + x.z * y.z < 0 ? 0 : 2;
         }
 
-        public static void observe(ushort a, ushort b) {
+        public static ushort observe(ushort a, ushort b) {
             ushort n = shared(a, b);
-            if (n == 0 || (nodes[n].m_flags & NetNode.Flags.Junction) == 0) return;
+            if (n == 0 || (nodes[n].m_flags & NetNode.Flags.Junction) == 0) return n;
             int d = direction(a, b, n);
             if (d != 2) count[key(a, n)].add(d);
+            return n;
         }
 
         public static Plan find(ushort a, ushort b) {

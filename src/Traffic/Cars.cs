@@ -42,14 +42,13 @@ namespace RealTime.Traffic {
             if (!paths[u].GetPosition(i, out Pos a)) return;
             seen[vehicleID] = id;
             if (!next(ref u, ref i, out Pos b)) return;
-            Lanes.observe(a.m_segment, b.m_segment);
+            ushort n = Lanes.observe(a.m_segment, b.m_segment);
             if ((data.m_pathPositionIndex & 1) != 0 || paths[data.m_path].m_referenceCount != 1 ||
                 paths[u].m_referenceCount != 1 || !(data.Info.m_vehicleAI is PassengerCarAI)) return;
 
             uint v = u;
             int j = i;
             if (!next(ref v, ref j, out Pos c) || paths[v].m_referenceCount != 1) return;
-            ushort n = Lanes.shared(a.m_segment, b.m_segment);
             if (n == 0 || NetManager.instance.m_nodes.m_buffer[n].CountSegments() != 2 ||
                 Lanes.direction(a.m_segment, b.m_segment, n) != 0) return;
 
