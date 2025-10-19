@@ -60,7 +60,6 @@ namespace RealTime.Traffic {
         static Demand[] count;
         static Plan[] plans;
         static List<int> active = new List<int>();
-        static List<Lane> tmp = new List<Lane>(8);
         static NetSegment[] seg => NetManager.instance.m_segments.m_buffer;
         static NetNode[] nodes => NetManager.instance.m_nodes.m_buffer;
         public static bool enabled => plans != null;
@@ -164,7 +163,8 @@ namespace RealTime.Traffic {
             var dir = fwd ? NetInfo.Direction.Forward : NetInfo.Direction.Backward;
             var info = seg[s].Info.m_lanes;
             uint id = seg[s].m_lanes;
-            tmp.Clear();
+            // keep the best 2 so every lane pushed out of the pair only needs one arrow check
+            F turn = d < 0 ? F.Left : F.Right;
             for (int i = 0; i < info.Length; i++) {
                 if (id == 0) return false;
                 var l = info[i];
@@ -173,13 +173,20 @@ namespace RealTime.Traffic {
                 if ((l.m_finalDirection & dir) == 0 || (l.m_vehicleType & VehicleInfo.VehicleType.Car) == 0) continue;
                 if (l.m_laneType != NetInfo.LaneType.Vehicle || l.m_vehicleType != VehicleInfo.VehicleType.Car ||
                     l.m_finalDirection != dir || lane.data.m_segment != s) return false;
-                tmp.Add(lane);
+                if (edge.id == 0 || lane.pos > edge.pos) {
+                    var old = edge;
+                    edge = lane;
+                    lane = old;
+                }
+                if (lane.id == 0) continue;
+                if (inner.id == 0 || lane.pos > inner.pos) {
+                    var old = inner;
+                    inner = lane;
+                    lane = old;
+                }
+                if (enter && lane.id != 0 && (lane.arrows & turn) != 0) return false;
             }
-            if (tmp.Count < 2) return false;
-            tmp.Sort((x, y) => y.pos.CompareTo(x.pos));
-            edge = tmp[0];
-            inner = tmp[1];
-            return edge.pos > inner.pos;
+            return inner.id != 0 && edge.pos > inner.pos;
         }
 
         static Plan build(int k, int d) {
@@ -207,7 +214,6 @@ namespace RealTime.Traffic {
             p.original = p.edge.arrows;
             if (p.original != p.turn && p.original != (p.turn | F.Forward)) return null;
             if (p.inner.arrows != F.Forward) return null;
-            for (int i = 2; i < tmp.Count; i++) if ((tmp[i].arrows & p.turn) != 0) return null;
             p.edge.set(p.turn);
             p.inner.set(p.turn | F.Forward);
             NetManager.instance.UpdateSegmentRenderer(s, true);
