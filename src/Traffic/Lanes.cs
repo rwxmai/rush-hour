@@ -207,13 +207,14 @@ namespace RealTime.Traffic {
                 t = v;
             }
             if (t == 0) return null;
-            var p = new Plan { from = s, to = t, node = n, dir = d, turn = d < 0 ? F.Left : F.Right,
+            if (!pair(t, n, false, d, out var outside, out var inside) ||
+                !pair(s, n, true, d, out var edge, out var inner)) return null;
+            F original = edge.arrows, turn = d < 0 ? F.Left : F.Right;
+            if (original != turn && original != (turn | F.Forward)) return null;
+            if (inner.arrows != F.Forward) return null;
+            var p = new Plan { from = s, to = t, node = n, dir = d, turn = turn, original = original,
+                edge = edge, inner = inner, outside = outside, inside = inside,
                 a = seg[s].m_buildIndex, b = seg[t].m_buildIndex };
-            if (!pair(t, n, false, d, out p.outside, out p.inside) ||
-                !pair(s, n, true, d, out p.edge, out p.inner)) return null;
-            p.original = p.edge.arrows;
-            if (p.original != p.turn && p.original != (p.turn | F.Forward)) return null;
-            if (p.inner.arrows != F.Forward) return null;
             p.edge.set(p.turn);
             p.inner.set(p.turn | F.Forward);
             NetManager.instance.UpdateSegmentRenderer(s, true);
