@@ -95,7 +95,7 @@ namespace RealTime.Traffic {
                 restore(plans[k]);
                 plans[k] = null;
                 count[k] = default;
-                active.RemoveAt(i);
+                remove(i);
             }
 
             // spread the work over a whole window instead of scanning every road at once
@@ -106,10 +106,16 @@ namespace RealTime.Traffic {
                 if (p != null) {
                     restore(p);
                     plans[k] = null;
-                    active.Remove(k);
+                    remove(active.IndexOf(k));
                 }
                 if (d != 0 && (plans[k] = build(k, d)) != null) active.Add(k);
             }
+        }
+
+        static void remove(int i) {
+            int last = active.Count - 1;
+            active[i] = active[last];
+            active.RemoveAt(last);
         }
 
         static bool road(ushort s) =>
