@@ -48,7 +48,7 @@ namespace RealTime.Traffic {
     class Plan {
         public ushort from, to, node;
         public uint a, b;
-        public int dir;
+        public int dir, slot;
         public Lane edge, inner, outside, inside;
         public F original, turn;
         public bool tie;
@@ -106,7 +106,7 @@ namespace RealTime.Traffic {
                 if (p != null) {
                     restore(p);
                     plans[k] = null;
-                    remove(active.IndexOf(k));
+                    remove(p.slot);
                 }
                 if (d != 0 && (plans[k] = build(k, d)) != null) active.Add(k);
             }
@@ -114,7 +114,10 @@ namespace RealTime.Traffic {
 
         static void remove(int i) {
             int last = active.Count - 1;
-            active[i] = active[last];
+            if (i != last) {
+                active[i] = active[last];
+                plans[active[i]].slot = i;
+            }
             active.RemoveAt(last);
         }
 
@@ -218,7 +221,7 @@ namespace RealTime.Traffic {
             F original = edge.arrows, turn = d < 0 ? F.Left : F.Right;
             if (original != turn && original != (turn | F.Forward)) return null;
             if (inner.arrows != F.Forward) return null;
-            var p = new Plan { from = s, to = t, node = n, dir = d, turn = turn, original = original,
+            var p = new Plan { slot = active.Count, from = s, to = t, node = n, dir = d, turn = turn, original = original,
                 edge = edge, inner = inner, outside = outside, inside = inside,
                 a = seg[s].m_buildIndex, b = seg[t].m_buildIndex };
             p.edge.set(p.turn);
