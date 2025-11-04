@@ -20,11 +20,12 @@ namespace RealTime.Traffic {
 
         static bool next(ref uint u, ref int i, out Pos p) {
             p = default;
-            if (++i >= paths[u].m_positionCount) {
-                u = paths[u].m_nextPathUnit;
+            var units = paths;
+            if (++i >= units[u].m_positionCount) {
+                u = units[u].m_nextPathUnit;
                 i = 0;
             }
-            return u != 0 && paths[u].GetPosition(i, out p) && p.m_segment != 0;
+            return u != 0 && units[u].GetPosition(i, out p) && p.m_segment != 0;
         }
 
         // count a car once on entry, even if it sits at the light for a few hundred frames
