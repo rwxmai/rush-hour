@@ -47,12 +47,12 @@ namespace RealTime.Traffic {
             if ((data.m_pathPositionIndex & 1) != 0 || paths[data.m_path].m_referenceCount != 1 ||
                 paths[u].m_referenceCount != 1 || !(data.Info.m_vehicleAI is PassengerCarAI)) return;
 
-            uint v = u;
-            int j = i;
-            if (!next(ref v, ref j, out Pos c) || paths[v].m_referenceCount != 1) return;
             if (n == 0 || NetManager.instance.m_nodes.m_buffer[n].CountSegments() != 2 ||
                 Lanes.direction(a.m_segment, b.m_segment, n) != 0) return;
 
+            uint v = u;
+            int j = i;
+            if (!next(ref v, ref j, out Pos c) || paths[v].m_referenceCount != 1) return;
             if (!ordinary(a) || !ordinary(b) || !ordinary(c)) return;
             var p = Lanes.find(b.m_segment, c.m_segment);
             if (p == null) {
