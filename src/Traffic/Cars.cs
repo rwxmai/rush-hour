@@ -90,9 +90,10 @@ namespace RealTime.Traffic {
         static bool ordinary(Pos p) {
             ref var s = ref seg[p.m_segment];
             if ((s.m_flags & (NetSegment.Flags.Created | NetSegment.Flags.Deleted | NetSegment.Flags.Collapsed))
-                != NetSegment.Flags.Created || !(s.Info.m_netAI is RoadBaseAI ai) || ai.m_highwayRules ||
-                p.m_lane >= s.Info.m_lanes.Length) return false;
-            var l = s.Info.m_lanes[p.m_lane];
+                != NetSegment.Flags.Created) return false;
+            var info = s.Info;
+            if (!(info.m_netAI is RoadBaseAI ai) || ai.m_highwayRules || p.m_lane >= info.m_lanes.Length) return false;
+            var l = info.m_lanes[p.m_lane];
             return l.m_laneType == NetInfo.LaneType.Vehicle && l.m_vehicleType == VehicleInfo.VehicleType.Car;
         }
 
