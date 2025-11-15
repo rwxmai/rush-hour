@@ -11,6 +11,7 @@ try {
 
     # no compiler, game files or github credentials needed for this test
     function dotnet {
+        if ('-p:Version=1.2.3' -notin $args) { throw 'Missing release version' }
         $out = $args[[array]::IndexOf($args, '-o') + 1]
         New-Item $out -ItemType Directory | Out-Null
         foreach ($file in 'RushHour.dll','SkyTools.Common.dll','SkyTools.Patching.dll','0Harmony.dll','Assembly-CSharp.dll','other.dll') {
@@ -21,7 +22,7 @@ try {
         Copy-Item "$root/src/Events/Templates" "$out/Events" -Recurse
         $global:LASTEXITCODE = 0
     }
-    & "$tmp/build.ps1" -Managed $tmp.FullName
+    & "$tmp/build.ps1" -Managed $tmp.FullName -Version 1.2.3
     $archive = [IO.Compression.ZipFile]::OpenRead("$tmp/dist/RushHour.zip")
     try {
         $names = $archive.Entries.FullName -replace '\\','/'

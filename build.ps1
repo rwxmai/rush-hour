@@ -1,6 +1,7 @@
 param(
     [string]$Managed = $env:CITIES_MANAGED,
-    [ValidatePattern('^\d+\.\d+\.\d+$')][string]$Draft
+    [ValidatePattern('^\d+\.\d+\.\d+$')][string]$Draft,
+    [ValidatePattern('^\d+\.\d+\.\d+$')][string]$Version = $Draft
 )
 $ErrorActionPreference = 'Stop'
 & "$PSScriptRoot/tests/Run.ps1"
@@ -11,6 +12,7 @@ foreach ($name in 'Assembly-CSharp','ColossalManaged','ICities','UnityEngine') {
 }
 
 if ($Draft) {
+    if ($Version -ne $Draft) { throw 'Version and draft must match.' }
     $dirty = git -C $PSScriptRoot status --porcelain
     if ($LASTEXITCODE -or $dirty) { throw 'Commit your changes before drafting a release.' }
     $sha = git -C $PSScriptRoot rev-parse HEAD
@@ -24,7 +26,7 @@ $dir = Join-Path $PSScriptRoot "dist/$([guid]::NewGuid())"
 $out = "$dir/build"
 $mod = "$dir/RushHour"
 $opts = @("-p:CitiesSkylinesBinaries=$Managed")
-if ($Draft) { $opts += "-p:Version=$Draft" }
+if ($Version) { $opts += "-p:Version=$Version" }
 dotnet build "$PSScriptRoot/RushHour.csproj" -c Release -o $out @opts
 if ($LASTEXITCODE) { throw "Build failed with exit code $LASTEXITCODE" }
 
