@@ -111,6 +111,7 @@ namespace RealTime.Traffic {
             ref var s = ref seg[b.m_segment];
             var info = s.Info.m_lanes;
             var cur = info[b.m_lane];
+            if (cur.m_similarLaneCount == 1) return;
             var lane = new Lane { id = PathManager.GetLaneID(b) };
             if (lane.id == 0 || lane.data.GetReservedSpace() < 20) return;
             uint id = s.m_lanes;
