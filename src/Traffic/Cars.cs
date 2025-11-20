@@ -113,9 +113,11 @@ namespace RealTime.Traffic {
             var cur = info[b.m_lane];
             if (cur.m_similarLaneCount == 1) return;
             var lane = new Lane { id = PathManager.GetLaneID(b) };
-            if (lane.id == 0 || lane.data.GetReservedSpace() < 20) return;
+            if (lane.id == 0) return;
+            float queued = lane.data.GetReservedSpace();
+            if (queued < 20) return;
             uint id = s.m_lanes;
-            float best = lane.data.GetReservedSpace() - 12;
+            float best = queued - 12;
             byte pick = b.m_lane;
             for (int j = 0; j < info.Length && id != 0; j++) {
                 var l = info[j];
