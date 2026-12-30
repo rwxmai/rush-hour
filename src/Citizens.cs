@@ -151,7 +151,12 @@ namespace RealTime.CustomAI {
                     continue;
                 }
 
-                source.Read(buffer, 0, buffer.Length);
+                int read = 0;
+                while (read < buffer.Length) {
+                    int n = source.Read(buffer, read, buffer.Length - read);
+                    if (n == 0) throw new EndOfStreamException("The citizen schedule data ended early.");
+                    read += n;
+                }
                 residentSchedules[i].Read(buffer, referenceTime);
             }
         }
@@ -190,6 +195,7 @@ namespace RealTime.CustomAI {
 
         public void Update() {
             float weatherFactor = weatherManager.GetRainIntensity() + weatherManager.GetSnowIntensity() / 2f;
+            UpdateDisasterHazard();
 
             if (weatherFactor < BadWeatherPrecipitationThreshold) {
                 stayInsideChance = 0u;
@@ -199,8 +205,6 @@ namespace RealTime.CustomAI {
             stayInsideChance = MinimumStayInsideChanceOnPrecipitation
                     + (uint)((weatherFactor - BadWeatherPrecipitationThreshold)
                     * ((100u - MinimumStayInsideChanceOnPrecipitation) / (1f - BadWeatherPrecipitationThreshold)));
-
-            UpdateDisasterHazard();
         }
 
         void UpdateDisasterHazard() {

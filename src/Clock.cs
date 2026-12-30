@@ -181,7 +181,7 @@ namespace RealTime.Simulation {
                 SetGameDateTime(now);
             }
 
-            float currentHour = now.TimeOfDay.Hours;
+            double currentHour = now.TimeOfDay.TotalHours;
             isNightTime = currentHour < config.WakeUpHour || currentHour >= config.GoToSleepHour;
 
             return UpdateTimeSimulationValues(CalculateFramesPerDay(), useCustomTimePerFrame: true);
@@ -196,7 +196,7 @@ namespace RealTime.Simulation {
                 return false;
             }
 
-            float currentHour = SimulationManager.instance.m_currentGameTime.TimeOfDay.Hours;
+            double currentHour = SimulationManager.instance.m_currentGameTime.TimeOfDay.TotalHours;
             isNightTime = currentHour < config.WakeUpHour || currentHour >= config.GoToSleepHour;
             dayTimeSpeed = config.DayTimeSpeed;
             nightTimeSpeed = config.NightTimeSpeed;
