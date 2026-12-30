@@ -30,6 +30,7 @@
     </Reference>
     <None Update="src/Localization/Translations/*.xml" TargetPath="Localization/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Update="src/Events/Templates/*.xml" TargetPath="Events/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="LICENSE" CopyToOutputDirectory="PreserveNewest" />
     <None Update="LICENSE.*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <Target Name="CheckGame" BeforeTargets="ResolveReferences">

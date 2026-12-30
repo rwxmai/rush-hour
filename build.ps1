@@ -32,7 +32,8 @@ if ($LASTEXITCODE) { throw "Build failed with exit code $LASTEXITCODE" }
 
 # only ship our code, its dependencies and the files the game reads
 New-Item $mod -ItemType Directory | Out-Null
-foreach ($file in 'RushHour.dll','SkyTools.Common.dll','SkyTools.Patching.dll','0Harmony.dll','LICENSE.RealTime','LICENSE.TMPE') {
+foreach ($file in 'RushHour.dll','SkyTools.Common.dll','SkyTools.Patching.dll','0Harmony.dll',
+    'LICENSE','LICENSE.RealTime','LICENSE.TMPE','LICENSE.SkyTools','LICENSE.Harmony') {
     Copy-Item -LiteralPath "$out/$file" -Destination $mod
 }
 foreach ($folder in 'Localization','Events') {

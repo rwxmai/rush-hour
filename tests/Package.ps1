@@ -17,6 +17,7 @@ try {
         foreach ($file in 'RushHour.dll','SkyTools.Common.dll','SkyTools.Patching.dll','0Harmony.dll','Assembly-CSharp.dll','other.dll') {
             Set-Content "$out/$file" 'fixture'
         }
+        Copy-Item "$root/LICENSE" $out
         Copy-Item "$root/LICENSE.*" $out
         Copy-Item "$root/src/Localization/Translations" "$out/Localization" -Recurse
         Copy-Item "$root/src/Events/Templates" "$out/Events" -Recurse
@@ -26,7 +27,8 @@ try {
     $archive = [IO.Compression.ZipFile]::OpenRead("$tmp/dist/RushHour.zip")
     try {
         $names = $archive.Entries.FullName -replace '\\','/'
-        foreach ($name in 'RushHour.dll','SkyTools.Common.dll','SkyTools.Patching.dll','0Harmony.dll','Events/Opera.xml','Localization/en.xml','LICENSE.RealTime','LICENSE.TMPE') {
+        foreach ($name in 'RushHour.dll','SkyTools.Common.dll','SkyTools.Patching.dll','0Harmony.dll','Events/Opera.xml','Localization/en.xml',
+            'LICENSE','LICENSE.RealTime','LICENSE.TMPE','LICENSE.SkyTools','LICENSE.Harmony') {
             if ("RushHour/$name" -notin $names) { throw "Missing $name" }
         }
         if (($names -match '\.dll$').Count -ne 4) { throw 'Unexpected DLL in archive' }
