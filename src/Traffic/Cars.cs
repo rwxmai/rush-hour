@@ -131,7 +131,10 @@ namespace RealTime.Traffic {
                     l.m_finalDirection != cur.m_finalDirection || l.m_similarLaneCount != cur.m_similarLaneCount ||
                     Math.Abs(l.m_similarLaneIndex - cur.m_similarLaneIndex) != 1 ||
                     other.arrows != lane.arrows || !room(other, out float q)) continue;
-                if (q < best) { best = q; pick = (byte)j; }
+                if (q >= best) continue;
+                best = q;
+                pick = (byte)j;
+                if (q == 0) break;
             }
             if (pick == b.m_lane) return;
             b.m_lane = pick;
