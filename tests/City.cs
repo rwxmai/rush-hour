@@ -87,7 +87,8 @@ public struct PathUnit {
         p = pos[i];
         return true;
     }
-    public void SetPosition(int i, Pos p) { pos[i] = p; }
+    public static int writes;
+    public void SetPosition(int i, Pos p) { writes++; pos[i] = p; }
 }
 
 public class City {
@@ -160,7 +161,11 @@ public class City {
         check(Lanes.find(2,3) == null, "one window");
         window(0,12,8);
         check(lane[6].m_flags == 12 && lane[5].m_flags == 13, "two right turns");
-        drive(1); drive(2);
+        PathUnit.writes = 0;
+        drive(1);
+        check(PathUnit.writes == 0, "keep both positions on the outside pair");
+        drive(2);
+        check(PathUnit.writes == 2, "change both positions on the inside pair");
         check(path[1].pos[1].m_lane == 2 && path[1].pos[2].m_lane == 1, "outside pair");
         check(path[2].pos[1].m_lane == 1 && path[2].pos[2].m_lane == 0, "inside pair");
         drive(3,5);

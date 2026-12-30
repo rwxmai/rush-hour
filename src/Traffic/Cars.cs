@@ -81,10 +81,16 @@ namespace RealTime.Traffic {
             float x = cost(p.edge, p.outside, need), y = cost(p.inner, p.inside, need);
             if (float.IsInfinity(x) && float.IsInfinity(y)) return;
             bool edge = Math.Abs(x - y) < 6 ? (p.tie = !p.tie) : x < y;
-            b.m_lane = edge ? p.edge.index : p.inner.index;
-            c.m_lane = edge ? p.outside.index : p.inside.index;
-            paths[u].SetPosition(i, b);
-            paths[v].SetPosition(j, c);
+            byte entry = edge ? p.edge.index : p.inner.index;
+            byte exit = edge ? p.outside.index : p.inside.index;
+            if (b.m_lane != entry) {
+                b.m_lane = entry;
+                paths[u].SetPosition(i, b);
+            }
+            if (c.m_lane != exit) {
+                c.m_lane = exit;
+                paths[v].SetPosition(j, c);
+            }
         }
 
         static bool ordinary(Pos p) {
