@@ -240,8 +240,11 @@ namespace RealTime.Traffic {
 
         static void restore(Plan p) {
             if (seg[p.from].m_buildIndex != p.a || !road(p.from)) return;
-            if (p.edge.data.m_segment == p.from && p.edge.arrows == p.turn) p.edge.set(p.original);
-            if (p.inner.data.m_segment == p.from && p.inner.arrows == (p.turn | F.Forward)) p.inner.set(F.Forward);
+            bool edge = p.original != p.turn && p.edge.data.m_segment == p.from && p.edge.arrows == p.turn;
+            bool inner = p.inner.data.m_segment == p.from && p.inner.arrows == (p.turn | F.Forward);
+            if (!edge && !inner) return;
+            if (edge) p.edge.set(p.original);
+            if (inner) p.inner.set(F.Forward);
             NetManager.instance.UpdateSegmentRenderer(p.from, true);
         }
     }

@@ -34,7 +34,8 @@ public class NetManager {
     public Buffer<NetNode> m_nodes = new Buffer<NetNode>();
     public Buffer<NetSegment> m_segments = new Buffer<NetSegment>();
     public Buffer<NetLane> m_lanes = new Buffer<NetLane>();
-    public void UpdateSegmentRenderer(ushort s, bool b) {}
+    public int redraws;
+    public void UpdateSegmentRenderer(ushort s, bool b) { redraws++; }
 }
 public class NetInfo {
     public enum LaneType { Vehicle = 1, TransportVehicle = 2 }
@@ -221,6 +222,23 @@ public class City {
         lane[5].m_flags = 10;
         Lanes.step(frame++);
         check(lane[5].m_flags == 10 && lane[6].m_flags == 13, "external edit");
+        // remove the first plan, then let the second one expire in its new slot
+        road(2,2,3,0,1,4,F.Left,F.Forward,F.Right);
+        road(7,8,9,0,1,21,F.Left,F.Forward,F.Right);
+        road(8,9,10,1,0,24,F.Forward,F.Forward);
+        road(9,9,11,0,1,26,F.Forward);
+        net.m_nodes.m_buffer[9] = new NetNode { m_flags = NetNode.Flags.Junction, roads = new ushort[] { 7,8,9 } };
+        for (int j = 0; j < 2; j++) {
+            for (int i = 0; i < 12; i++) Lanes.observe(7,8);
+            window(0,12);
+        }
+        check(Lanes.find(2,3) != null && Lanes.find(7,8) != null, "two active plans");
+        lane[5].m_flags = 10;
+        int before = net.redraws;
+        Lanes.step(frame++);
+        check(net.redraws == before && Lanes.find(2,3) == null, "nothing left to redraw");
+        window(0,0); window(0,0);
+        check(Lanes.find(7,8) == null && lane[22].m_flags == 9, "restore the moved plan");
         Lanes.stop();
         Console.WriteLine(tests + " checks passed");
     }
