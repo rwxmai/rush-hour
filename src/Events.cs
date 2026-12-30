@@ -153,6 +153,7 @@ namespace RealTime.Events {
                 if (string.IsNullOrEmpty(storedEvent.EventName) || string.IsNullOrEmpty(storedEvent.BuildingClassName)) continue;
 
                 var template = eventProvider.GetEventTemplate(storedEvent.EventName, storedEvent.BuildingClassName);
+                if (template == null) continue;
                 var realTimeEvent = new RealTimeCityEvent(template, storedEvent.AttendeesCount);
                 realTimeEvent.Configure(storedEvent.BuildingId, storedEvent.BuildingName, new DateTime(storedEvent.StartTime));
 
@@ -217,14 +218,10 @@ namespace RealTime.Events {
 
             bool eventsChanged = SynchronizeWithVanillaEvents();
 
-            if (upcomingEvents.Count != 0) {
-                var upcomingEvent = upcomingEvents.First;
-                while (upcomingEvent != null && upcomingEvent.Value.StartTime <= timeInfo.Now) {
-                    activeEvents.Add(upcomingEvent.Value);
-                    upcomingEvents.RemoveFirst();
-                    eventsChanged = true;
-                    upcomingEvent = upcomingEvent.Next;
-                }
+            while (upcomingEvents.First?.Value.StartTime <= timeInfo.Now) {
+                activeEvents.Add(upcomingEvents.First.Value);
+                upcomingEvents.RemoveFirst();
+                eventsChanged = true;
             }
 
             if (eventsChanged) {
@@ -528,18 +525,18 @@ namespace RealTime.Events {
             Citizen.Wellbeing wellbeing,
             Citizen.Happiness happiness,
             IRandomizer randomizer) {
-            if (attendeesCount > eventTemplate.Capacity) return false;
+            if (attendeesCount >= eventTemplate.Capacity) return false;
 
             if (eventTemplate.Costs != null && eventTemplate.Costs.Entry > GetCitizenBudgetForEvent(wealth, randomizer)) return false;
 
             var attendees = eventTemplate.Attendees;
             // stop at the first failed roll so later citizens get the same random sequence
-            if (!accept(age, attendees, randomizer.GetRandomValue(100u))) return false;
-            if (!accept(gender, attendees, randomizer.GetRandomValue(100u))) return false;
-            if (!accept(education, attendees, randomizer.GetRandomValue(100u))) return false;
-            if (!accept(wealth, attendees, randomizer.GetRandomValue(100u))) return false;
-            if (!accept(wellbeing, attendees, randomizer.GetRandomValue(100u))) return false;
-            if (!accept(happiness, attendees, randomizer.GetRandomValue(100u))) return false;
+            if (!accept(age, attendees, randomizer.GetRandomValue(99u))) return false;
+            if (!accept(gender, attendees, randomizer.GetRandomValue(99u))) return false;
+            if (!accept(education, attendees, randomizer.GetRandomValue(99u))) return false;
+            if (!accept(wealth, attendees, randomizer.GetRandomValue(99u))) return false;
+            if (!accept(wellbeing, attendees, randomizer.GetRandomValue(99u))) return false;
+            if (!accept(happiness, attendees, randomizer.GetRandomValue(99u))) return false;
 
             attendeesCount++;
             return true;
