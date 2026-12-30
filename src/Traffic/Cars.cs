@@ -62,7 +62,7 @@ namespace RealTime.Traffic {
             if (n == p.node || (b.m_lane != p.edge.index && b.m_lane != p.inner.index)) return;
             if (c.m_segment != p.to) {
                 if (b.m_lane == p.edge.index && Lanes.direction(p.from, c.m_segment, p.node) == 0 &&
-                    room(p.inner)) {
+                    room(p.inner, out _)) {
                     b.m_lane = p.inner.index;
                     paths[u].SetPosition(i, b);
                 }
@@ -97,13 +97,17 @@ namespace RealTime.Traffic {
             return l.m_laneType == NetInfo.LaneType.Vehicle && l.m_vehicleType == VehicleInfo.VehicleType.Car;
         }
 
-        static bool room(Lane lane) => lane.data.GetReservedSpace() + 8 <= lane.data.m_length;
+        static bool room(Lane lane, out float q) {
+            ref var data = ref lane.data;
+            q = data.GetReservedSpace();
+            return q + 8 <= data.m_length;
+        }
 
         static float cost(Lane a, Lane b, F need) {
             F f = b.arrows;
             if (f == 0) f = F.Forward;
-            if ((f & need) == 0 || !room(a) || !room(b)) return float.PositiveInfinity;
-            return a.data.GetReservedSpace() + b.data.GetReservedSpace();
+            if ((f & need) == 0 || !room(a, out float x) || !room(b, out float y)) return float.PositiveInfinity;
+            return x + y;
         }
 
         // only leave a queue if the adjacent lane still reaches the same turns
@@ -126,8 +130,7 @@ namespace RealTime.Traffic {
                 if (l.m_laneType != cur.m_laneType || l.m_vehicleType != cur.m_vehicleType ||
                     l.m_finalDirection != cur.m_finalDirection || l.m_similarLaneCount != cur.m_similarLaneCount ||
                     Math.Abs(l.m_similarLaneIndex - cur.m_similarLaneIndex) != 1 ||
-                    other.arrows != lane.arrows || !room(other)) continue;
-                float q = other.data.GetReservedSpace();
+                    other.arrows != lane.arrows || !room(other, out float q)) continue;
                 if (q < best) { best = q; pick = (byte)j; }
             }
             if (pick == b.m_lane) return;
