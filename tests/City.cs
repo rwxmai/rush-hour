@@ -14,8 +14,9 @@ namespace SkyTools.Patching {
 }
 namespace ColossalFramework { public class Singleton<T> where T : new() { public static T instance = new T(); } }
 public class RoadBaseAI { public bool m_highwayRules; }
-public class PassengerCarAI {}
 public class CarAI {}
+public class PassengerCarAI : CarAI {}
+public class CargoTruckAI : CarAI {}
 public class VehicleInfo {
     public enum VehicleType { Car = 1 }
     public object m_vehicleAI = new PassengerCarAI();
@@ -129,11 +130,12 @@ public class City {
         for (int i = 0; i < 2048; i++) Lanes.step(frame++);
     }
 
-    static void drive(ushort id, ushort exit = 3, byte entry = 2, int refs = 1) {
+    static void drive(ushort id, ushort exit = 3, byte entry = 2, int refs = 1, CarAI ai = null) {
         path[id] = new PathUnit { m_referenceCount = refs, m_pathFindFlags = 1, m_positionCount = 4,
             pos = new [] { new Pos { m_segment = 1 }, new Pos { m_segment = 2, m_lane = entry },
                 new Pos { m_segment = exit, m_lane = 1 }, new Pos { m_segment = 6 } } };
-        var car = new Vehicle { m_path = id, m_flags = Vehicle.Flags.Spawned, Info = new VehicleInfo() };
+        var car = new Vehicle { m_path = id, m_flags = Vehicle.Flags.Spawned,
+            Info = new VehicleInfo { m_vehicleAI = ai ?? new PassengerCarAI() } };
         visit(id, ref car);
     }
 
@@ -162,6 +164,8 @@ public class City {
         check(Lanes.find(2,3) == null, "one window");
         window(0,12,8);
         check(lane[6].m_flags == 12 && lane[5].m_flags == 13, "two right turns");
+        var plan = Lanes.find(2,3);
+        check(plan.outer.matches(2,1) && plan.inner.matches(1,0), "automatic lane connections");
         PathUnit.writes = 0;
         drive(1);
         check(PathUnit.writes == 0, "keep both positions on the outside pair");
@@ -174,6 +178,8 @@ public class City {
         lane[6].queue = 45;
         drive(4);
         check(path[4].pos[1].m_lane == 1, "shorter queue");
+        drive(14,3,2,1,new CargoTruckAI());
+        check(path[14].pos[1].m_lane == 1, "freight uses the same connection");
         drive(5,3,2,2);
         check(path[5].pos[1].m_lane == 2, "shared path");
         lane[7].m_flags = 10;
@@ -198,6 +204,16 @@ public class City {
         check(lane[6].m_flags == 13 && lane[5].m_flags == 11, "reverse rush");
         window(0,0); window(0,0);
         check(lane[5].m_flags == 9, "quiet restore");
+        road(2,2,3,0,1,4,F.Left,F.Forward,0);
+        foreach (ushort id in new ushort[] { 2,3,4,5 })
+            ((RoadBaseAI)seg[id].Info.m_netAI).m_highwayRules = true;
+        window(0,12); window(0,12);
+        check(lane[6].m_flags == 12 && lane[5].m_flags == 13, "highway exit");
+        window(0,0); window(0,0);
+        check(lane[6].m_flags == 8 && lane[5].m_flags == 9, "restore highway arrows");
+        foreach (ushort id in new ushort[] { 2,3,4,5 })
+            ((RoadBaseAI)seg[id].Info.m_netAI).m_highwayRules = false;
+        road(2,2,3,0,1,4,F.Left,F.Forward,F.Forward | F.Right);
         seg[3].Info.m_lanes[1].m_laneType = NetInfo.LaneType.TransportVehicle;
         window(0,12); window(0,12);
         check(Lanes.find(2,3) == null, "bus lane");

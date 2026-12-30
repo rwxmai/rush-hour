@@ -45,12 +45,18 @@ namespace RealTime.Traffic {
         }
     }
 
+    struct Connection {
+        public Lane from, to;
+
+        public bool matches(byte entry, byte exit) => from.index == entry && to.index == exit;
+    }
+
     class Plan {
         public ushort from, to, node;
         public uint a, b;
         public int dir, slot;
-        public Lane edge, inner, outside, inside;
-        public F original, turn;
+        public Connection outer, inner;
+        public F original, innerOriginal, turn;
         public bool tie;
     }
 
@@ -89,13 +95,15 @@ namespace RealTime.Traffic {
                 plans = new Plan[count.Length];
                 Cars.reset();
             }
-            for (int i = active.Count - 1; i >= 0; i--) {
+            if (active.Count != 0) {
+                int i = (int)(frame % (uint)active.Count);
                 int k = active[i];
-                if (valid(plans[k])) continue;
-                restore(plans[k]);
-                plans[k] = null;
-                count[k] = default;
-                remove(i);
+                if (!valid(plans[k])) {
+                    restore(plans[k]);
+                    plans[k] = null;
+                    count[k] = default;
+                    remove(i);
+                }
             }
 
             // spread the work over a whole window instead of scanning every road at once
@@ -123,7 +131,11 @@ namespace RealTime.Traffic {
 
         static bool road(ushort s) =>
             (seg[s].m_flags & (NetSegment.Flags.Created | NetSegment.Flags.Deleted | NetSegment.Flags.Collapsed))
-                == NetSegment.Flags.Created && seg[s].Info.m_netAI is RoadBaseAI ai && !ai.m_highwayRules;
+                == NetSegment.Flags.Created && seg[s].Info?.m_netAI is RoadBaseAI;
+
+        static bool highway(ushort s) => (seg[s].Info?.m_netAI as RoadBaseAI)?.m_highwayRules == true;
+
+        static F arrows(Lane lane) => lane.arrows == 0 ? F.Forward : lane.arrows;
 
         public static ushort shared(ushort a, ushort b) {
             if (a == 0 || b == 0 || a == b) return 0;
@@ -218,14 +230,17 @@ namespace RealTime.Traffic {
             if (t == 0) return null;
             if (!pair(t, n, false, d, out var outside, out var inside) ||
                 !pair(s, n, true, d, out var edge, out var inner)) return null;
-            F original = edge.arrows, turn = d < 0 ? F.Left : F.Right;
-            if (original != turn && original != (turn | F.Forward)) return null;
-            if (inner.arrows != F.Forward) return null;
-            var p = new Plan { slot = active.Count, from = s, to = t, node = n, dir = d, turn = turn, original = original,
-                edge = edge, inner = inner, outside = outside, inside = inside,
+            F original = edge.arrows, innerOriginal = inner.arrows, turn = d < 0 ? F.Left : F.Right;
+            F entry = arrows(edge);
+            if (entry != turn && entry != (turn | F.Forward) && (!highway(s) || entry != F.Forward)) return null;
+            if (arrows(inner) != F.Forward) return null;
+            var p = new Plan { slot = active.Count, from = s, to = t, node = n, dir = d, turn = turn,
+                original = original, innerOriginal = innerOriginal,
+                outer = new Connection { from = edge, to = outside },
+                inner = new Connection { from = inner, to = inside },
                 a = seg[s].m_buildIndex, b = seg[t].m_buildIndex };
-            p.edge.set(p.turn);
-            p.inner.set(p.turn | F.Forward);
+            p.outer.from.set(p.turn);
+            p.inner.from.set(p.turn | F.Forward);
             NetManager.instance.UpdateSegmentRenderer(s, true);
             return p;
         }
@@ -233,18 +248,19 @@ namespace RealTime.Traffic {
         static bool valid(Plan p) =>
             seg[p.from].m_buildIndex == p.a && seg[p.to].m_buildIndex == p.b &&
             road(p.from) && road(p.to) &&
-            shared(p.from, p.to) == p.node && p.edge.data.m_segment == p.from &&
-            p.inner.data.m_segment == p.from && p.outside.data.m_segment == p.to &&
-            p.inside.data.m_segment == p.to && p.edge.arrows == p.turn &&
-            p.inner.arrows == (p.turn | F.Forward);
+            shared(p.from, p.to) == p.node && p.outer.from.data.m_segment == p.from &&
+            p.inner.from.data.m_segment == p.from && p.outer.to.data.m_segment == p.to &&
+            p.inner.to.data.m_segment == p.to && p.outer.from.arrows == p.turn &&
+            p.inner.from.arrows == (p.turn | F.Forward);
 
         static void restore(Plan p) {
             if (seg[p.from].m_buildIndex != p.a || !road(p.from)) return;
-            bool edge = p.original != p.turn && p.edge.data.m_segment == p.from && p.edge.arrows == p.turn;
-            bool inner = p.inner.data.m_segment == p.from && p.inner.arrows == (p.turn | F.Forward);
+            bool edge = p.original != p.turn && p.outer.from.data.m_segment == p.from && p.outer.from.arrows == p.turn;
+            bool inner = p.innerOriginal != (p.turn | F.Forward) && p.inner.from.data.m_segment == p.from &&
+                p.inner.from.arrows == (p.turn | F.Forward);
             if (!edge && !inner) return;
-            if (edge) p.edge.set(p.original);
-            if (inner) p.inner.set(F.Forward);
+            if (edge) p.outer.from.set(p.original);
+            if (inner) p.inner.from.set(p.innerOriginal);
             NetManager.instance.UpdateSegmentRenderer(p.from, true);
         }
     }

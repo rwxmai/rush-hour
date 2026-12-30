@@ -45,7 +45,7 @@ namespace RealTime.Traffic {
             if (!next(ref u, ref i, out Pos b)) return;
             ushort n = Lanes.observe(a.m_segment, b.m_segment);
             if ((data.m_pathPositionIndex & 1) != 0 || paths[data.m_path].m_referenceCount != 1 ||
-                paths[u].m_referenceCount != 1 || !(data.Info.m_vehicleAI is PassengerCarAI)) return;
+                paths[u].m_referenceCount != 1 || !(data.Info.m_vehicleAI is CarAI)) return;
 
             if (n == 0 || NetManager.instance.m_nodes.m_buffer[n].CountSegments() != 2 ||
                 Lanes.direction(a.m_segment, b.m_segment, n) != 0) return;
@@ -59,11 +59,11 @@ namespace RealTime.Traffic {
                 balance(u, i, b);
                 return;
             }
-            if (n == p.node || (b.m_lane != p.edge.index && b.m_lane != p.inner.index)) return;
+            if (n == p.node || (b.m_lane != p.outer.from.index && b.m_lane != p.inner.from.index)) return;
             if (c.m_segment != p.to) {
-                if (b.m_lane == p.edge.index && Lanes.direction(p.from, c.m_segment, p.node) == 0 &&
-                    room(p.inner, out _)) {
-                    b.m_lane = p.inner.index;
+                if (b.m_lane == p.outer.from.index && Lanes.direction(p.from, c.m_segment, p.node) == 0 &&
+                    room(p.inner.from, out _)) {
+                    b.m_lane = p.inner.from.index;
                     paths[u].SetPosition(i, b);
                 }
                 return;
@@ -78,11 +78,12 @@ namespace RealTime.Traffic {
             int turn = Lanes.direction(c.m_segment, d.m_segment, end);
             if (turn == 2) return;
             F need = turn == 0 ? F.Forward : turn < 0 ? F.Left : F.Right;
-            float x = cost(p.edge, p.outside, need), y = cost(p.inner, p.inside, need);
+            float x = cost(p.outer.from, p.outer.to, need), y = cost(p.inner.from, p.inner.to, need);
             if (float.IsInfinity(x) && float.IsInfinity(y)) return;
             bool edge = Math.Abs(x - y) < 6 ? (p.tie = !p.tie) : x < y;
-            byte entry = edge ? p.edge.index : p.inner.index;
-            byte exit = edge ? p.outside.index : p.inside.index;
+            var connection = edge ? p.outer : p.inner;
+            byte entry = connection.from.index;
+            byte exit = connection.to.index;
             if (b.m_lane != entry) {
                 b.m_lane = entry;
                 paths[u].SetPosition(i, b);
@@ -98,7 +99,7 @@ namespace RealTime.Traffic {
             if ((s.m_flags & (NetSegment.Flags.Created | NetSegment.Flags.Deleted | NetSegment.Flags.Collapsed))
                 != NetSegment.Flags.Created) return false;
             var info = s.Info;
-            if (!(info.m_netAI is RoadBaseAI ai) || ai.m_highwayRules || p.m_lane >= info.m_lanes.Length) return false;
+            if (!(info?.m_netAI is RoadBaseAI) || p.m_lane >= info.m_lanes.Length) return false;
             var l = info.m_lanes[p.m_lane];
             return l.m_laneType == NetInfo.LaneType.Vehicle && l.m_vehicleType == VehicleInfo.VehicleType.Car;
         }
